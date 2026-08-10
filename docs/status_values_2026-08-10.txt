@@ -1,0 +1,75 @@
+87028 Open - Case Begin Date
+76534 Open - Site Assessment
+61400 Completed - Case Closed
+29017 Open - Remediation
+13163 Open - Verification Monitoring
+10980 Open - Eligible for Closure
+8030 Active - WDR
+5948 Open - Inactive
+5372 Informational Item / Review Complete
+5232 Historical - WDR
+4079 Open - Assessment & Interim Remedial Action
+2408 Pending Review
+1451 Open - Active
+1391 Open
+1371 Active - Unregulated
+1333 Historical - Unregulated
+1041 Open - Reopen Case
+ 679 SWT-No Plan Returned
+ 543 Active
+ 529 USTs Permanently Closed - Report Pending
+ 473 Open - Referred
+ 435 Open - Long Term Management
+ 422 * Open - Sampling Point
+ 356 Open - Operating
+ 290 Open - Closed/with Monitoring
+ 280 Out of Compliance - USTs With Unknown Product Status
+ 269 Received
+ 202 In Compliance - USTs Removed
+ 194 Under Review
+ 155 Historic
+ 154 Out of Compliance - USTs Without Product
+ 151 Pre-Title 27 CAI - Completed - Case Closed/No Monitoring
+ 133 Review Complete - Approved
+ 129 Inactive - Unpermitted
+ 128 Transferred to Other Agency
+  96 Out of Compliance - USTs With Product
+  93 USTs Permanently Closed - Report Received
+  90 Unknown
+  85 Pre-Title 27 CAI - Closed/No Monitoring
+  85 Active - Permitted
+  76 Open - Proposed
+  69 In Compliance - USTs in Service
+  68 USTs Closed or Removed Historically
+  67 Open - Need Additional Information
+  56 
+  53 Open - Closing/with Monitoring
+  52 Abandoned SWT
+  51 Active - CAF
+  50 Open - Transferred to Other Agency
+  50 Active - Unpermitted
+  49 Safe Suction Piping Verified by CUPA
+  47 Historical - CAF
+  42 Pre-Title 27 CAI - Closed/With Monitoring
+  41 SWT-Confirmed Plan
+  33 No Evidence of USTs Ever Present
+  31 * Unknown
+  28 Inactive - Permitted
+  26 Historical
+  25 Never Active - WDR
+  24 Draft - WDR
+  21 In Compliance - Temporary Closure
+  19 Pre-Title 27 CAI - Open/With Monitoring
+  15 Review Complete - Denied
+  15 In Compliance - USTs Closed in Place
+  15 Federally Owned SWT
+  14 In Compliance - State Exempt USTs
+  13 Not Applicable
+  11 Out of Compliance - Managed Under LUST Case
+  11 Completed
+   8 Monitoring Discontinued
+   3 Never Active - Unregulated
+   3 Inactive
+   2 Draft - CAF
+   1 Open - Staff Review
+   1 Draft - Unregulated
