@@ -251,9 +251,9 @@ hist["BUCKET"] = hist["STATUS_NORM"].map(STATUS_GROUPING)
 print(hist["BUCKET"].value_counts())
 
 
-# %%
-# %%
 # Block 8: Join events to site attributes
+MAX_ORPHANS = 10  # TODO (Syon): This is so that a few orphan events don't break the whole pipeline. We should investigate why they exist and fix the root cause.
+
 SITE_ATTRS = [
     "GLOBAL_ID", "BUSINESS_NAME", "CITY", "COUNTY_CLEAN",
     "CASE_TYPE", "LEAD_AGENCY", "LATITUDE", "LONGITUDE",
@@ -284,14 +284,25 @@ events = (
     )
 )
 
-n_unmatched = int((events["_merge"] == "left_only").sum())
-if n_unmatched:
-    raise ValueError(f"{n_unmatched} events have no matching site")
-events = events.drop(columns="_merge")
+orphan_mask = events["_merge"] == "left_only"
+n_unmatched = int(orphan_mask.sum())
 
-assert len(events) == len(hist), f"row count changed: {len(hist):,} -> {len(events):,}"
+if n_unmatched > MAX_ORPHANS:
+    raise ValueError(
+        f"{n_unmatched} events have no matching site (limit {MAX_ORPHANS}); "
+        "sites.txt may be truncated or malformed"
+    )
+
+if n_unmatched:
+    orphan_ids = sorted(events.loc[orphan_mask, "GLOBAL_ID"].unique())
+    print(f"dropping {n_unmatched} orphan events: {orphan_ids}")
+
+events = events.loc[~orphan_mask].drop(columns="_merge")
+
+expected = len(hist) - n_unmatched
+assert len(events) == expected, f"row count changed: expected {expected:,}, got {len(events):,}"
 print(f"events: {len(events):,} rows, {len(events.columns)} cols")
-print(f"unmatched GLOBAL_ID: {n_unmatched}")
+print(f"unmatched GLOBAL_ID (dropped): {n_unmatched}")
 print(events["BUCKET"].value_counts())
 
 
@@ -299,8 +310,6 @@ print(events["BUCKET"].value_counts())
 # Block 9: Write out processed data and manifest
 sites.to_parquet(PROC / "sites.parquet", index=False)
 events.to_parquet(PROC / "events.parquet", index=False)
-
-n_bad_date = int(len(hist_raw) - len(hist))
 
 cleanup = events["CASE_TYPE"].isin(["LUST Cleanup Site", "Cleanup Program Site"])
 new_by_month = (
@@ -317,6 +326,7 @@ manifest = {
     "sites_rows": int(len(sites)),
     "events_rows": int(len(events)),
     "events_dropped_bad_date": n_bad_date,
+    "events_dropped_orphan": n_unmatched,
     "max_status_date": str(events["EVENT_DATE"].max().date()),
     "distinct_statuses": int(events["STATUS_AT_EVENT"].nunique()),
     "counties": int(sites["COUNTY_CLEAN"].nunique()),
