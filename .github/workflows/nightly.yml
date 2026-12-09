@@ -123,6 +123,7 @@ jobs:
 
       - name: Unzip to dated snapshot
         run: |
+          mkdir -p "data/raw/snapshots/${SNAP}"   # unzip -d won't create parent folders
           unzip -q data/raw/GeoTrackerDownload.zip -d "data/raw/snapshots/${SNAP}"
           ls -l "data/raw/snapshots/${SNAP}"
 
