@@ -1,0 +1,121 @@
+# Nightly refresh of the county site browser.
+# Download GeoTracker zip -> normalize.py -> export_web.py -> deploy web/ to Pages.
+# Any failed step stops the run before deploy, so yesterday's site stays up
+# and GitHub emails the repo owner. Generated data is never committed.
+
+name: nightly
+
+on:
+  schedule:
+    # GeoTracker rebuilds the zip around 12:15 UTC (04:15 Pacific).
+    # 14:00 UTC leaves margin and is still the same calendar day in California.
+    - cron: "0 14 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  ZIP_URL: https://geotracker.waterboards.ca.gov/data_download/GeoTrackerDownload.zip
+  MAX_ZIP_AGE_HOURS: "48"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install pinned dependencies
+        # Same versions as the local .venv; no requirements file by design.
+        run: pip install pandas==3.0.5 pyarrow==25.0.1
+
+      - name: Set snapshot date
+        run: echo "SNAP=$(date -u +%F)" >> "$GITHUB_ENV"
+
+      - name: Download GeoTracker zip
+        run: |
+          mkdir -p data/raw
+          curl -fsSL --retry 3 --retry-delay 60 --retry-all-errors \
+            -D zip_headers.txt -o "data/raw/GeoTrackerDownload_${SNAP}.zip" "$ZIP_URL"
+          ls -l "data/raw/GeoTrackerDownload_${SNAP}.zip"
+
+      - name: Check the zip is fresh
+        # A stale zip means GeoTracker didn't rebuild it. Stop rather than
+        # redeploy old data as if it were new.
+        run: |
+          python - <<'PY'
+          import os, sys
+          from datetime import datetime, timezone
+          from email.utils import parsedate_to_datetime
+          headers = open("zip_headers.txt").read().splitlines()
+          lm = [h.split(":", 1)[1].strip() for h in headers
+                if h.lower().startswith("last-modified:")]
+          if not lm:
+              sys.exit("no Last-Modified header on the zip")
+          modified = parsedate_to_datetime(lm[-1])
+          age_h = (datetime.now(timezone.utc) - modified).total_seconds() / 3600
+          print(f"zip Last-Modified {modified.isoformat()} ({age_h:.1f} h old)")
+          if age_h > float(os.environ["MAX_ZIP_AGE_HOURS"]):
+              sys.exit(f"zip is {age_h:.0f} h old; GeoTracker did not rebuild it")
+          PY
+
+      - name: Unzip to dated snapshot
+        run: |
+          unzip -q "data/raw/GeoTrackerDownload_${SNAP}.zip" -d "data/raw/snapshots/${SNAP}"
+          ls -l "data/raw/snapshots/${SNAP}"
+
+      - name: Normalize
+        run: python src/normalize.py --snapshot "$SNAP"
+
+      - name: Export sites.json
+        run: python src/export_web.py --snapshot "$SNAP"
+
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Compare with the live site
+        # The new data must not be older than what is already deployed.
+        # First deploy (no live file yet) skips the check.
+        env:
+          LIVE_URL: ${{ steps.pages.outputs.base_url }}/data/sites.json
+        run: |
+          python - <<'PY'
+          import json, os, sys, urllib.request, urllib.error
+          new = json.load(open("web/data/sites.json"))
+          try:
+              with urllib.request.urlopen(os.environ["LIVE_URL"], timeout=30) as r:
+                  live = json.load(r)
+          except (urllib.error.URLError, ValueError) as e:
+              print(f"no live sites.json to compare ({e}); skipping")
+              sys.exit(0)
+          print(f"live: snapshot {live['snapshot']}, max_status_date {live['max_status_date']}, {live['count']:,} sites")
+          print(f"new:  snapshot {new['snapshot']}, max_status_date {new['max_status_date']}, {new['count']:,} sites")
+          if new["max_status_date"] < live["max_status_date"]:
+              sys.exit("new data is older than the live site; not deploying")
+          PY
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
