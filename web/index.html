@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Active Cleanup Sites</title>
+  <meta name="description" content="Active LUST and Cleanup Program cases by California county, from GeoTracker.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Active Cleanup Sites</h1>
+    <p id="as-of">Loading…</p>
+    <div id="controls">
+      <label for="county">County</label>
+      <select id="county" disabled>
+        <option value="">Choose a county</option>
+      </select>
+      <label for="search">Search</label>
+      <input id="search" type="search" placeholder="Name, address or city"
+             autocomplete="off" disabled>
+    </div>
+  </header>
+
+  <main>
+    <p id="summary" aria-live="polite"></p>
+    <ol id="list"></ol>
+  </main>
+
+  <footer>
+    <p>LUST and Cleanup Program cases whose current status is Open, from the
+      California Water Boards GeoTracker download. Refreshed nightly.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
