@@ -44,8 +44,23 @@ jobs:
       - name: Download GeoTracker zip
         run: |
           mkdir -p data/raw
-          curl -fsSL --retry 3 --retry-delay 60 --retry-all-errors \
-            -D zip_headers.txt -o "data/raw/GeoTrackerDownload_${SNAP}.zip" "$ZIP_URL"
+          if ! curl -fsSL --retry 3 --retry-delay 60 --retry-all-errors \
+              -D zip_headers.txt -o "data/raw/GeoTrackerDownload_${SNAP}.zip" "$ZIP_URL"; then
+            # Diagnostic: one plain request, showing what the server sent back,
+            # so a block (e.g. Cloudflare) can be told apart from an outage.
+            echo "::group::Diagnostic: response to a plain request"
+            curl -sS -o diag_body.html -D diag_headers.txt \
+              -w "HTTP %{http_code}, %{size_download} bytes, remote %{remote_ip}\n" "$ZIP_URL" || true
+            echo "--- response headers (cookies omitted) ---"
+            grep -viE '^set-cookie' diag_headers.txt || true
+            echo "--- body markers ---"
+            grep -oiE 'cloudflare|cf-mitigated|just a moment|attention required|access denied|sorry, you have been blocked|ray id: *[0-9a-f]+|error code:? *[0-9]+' \
+              diag_body.html | sort | uniq -c || true
+            echo "--- body <title> ---"
+            grep -oiE '<title>[^<]*</title>' diag_body.html || true
+            echo "::endgroup::"
+            exit 1
+          fi
           ls -l "data/raw/GeoTrackerDownload_${SNAP}.zip"
 
       - name: Check the zip is fresh
