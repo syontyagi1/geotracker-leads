@@ -335,3 +335,4 @@ new_by_month = (
     .tail(13)
 )
 manifest["new_cases_by_month"] = {str(k): int(v) for k, v in new_by_month.items()}
+
