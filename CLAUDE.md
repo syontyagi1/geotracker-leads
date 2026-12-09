@@ -46,8 +46,33 @@ Pages.
 - Frontend is plain HTML/CSS/JS, no framework, no build step. Leaflet map only
   if everything else is done.
 
+**Design.** Clean and minimal, in the spirit of Apple's own interfaces: calm,
+spacious, content first. Take the principles, not the brand: no Apple logos,
+product imagery, or marketing copy.
+
+- Type: system font stack (`-apple-system, BlinkMacSystemFont, "Segoe UI",
+  Roboto, sans-serif`). Clear hierarchy from size and weight, not color. Large
+  page title, quiet secondary text.
+- Color: near-white background, near-black text, grays for secondary info, one
+  accent color used only for interactive elements and the new/reopened badge.
+  Support dark mode via `prefers-color-scheme`.
+- Layout: generous whitespace, single centered column with a max width, mobile
+  first. On phones each site is a card; on wide screens a clean table is fine.
+- Controls: county picker and search at the top in a sticky header with a
+  subtle translucent blur. Rounded corners, soft shadows or hairline borders,
+  never heavy outlines.
+- Motion: minimal. Short fades or transitions only, and respect
+  `prefers-reduced-motion`.
+- Accessibility: readable contrast in both modes, visible focus states, tap
+  targets at least 44px.
+- Restraint: no icons for decoration, no gradients, no charts unless asked.
+  If an element does not help the owner find a site, cut it.
+
+Function first, polish second: the page must load real data and filter by
+county before any styling pass. All styling in `web/style.css`.
+
 **New files, and only these:** `src/export_web.py`, `web/index.html`,
-`web/app.js` (CSS inline or `web/style.css`), `.github/workflows/nightly.yml`.
+`web/app.js`, `web/style.css`, `.github/workflows/nightly.yml`.
 Ask before adding anything else.
 
 **Who writes what.** This week the point is to show the AI-assisted workflow,
