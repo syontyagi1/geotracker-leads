@@ -118,7 +118,7 @@ print(f"history IDs absent from sites: {len(orphans)}")
 
 # %%
 #Block 5:
-UPPER = pd.Timestamp(date.today()) + pd.Timedelta(days=7)
+UPPER = pd.Timestamp(SNAPSHOT) + pd.Timedelta(days=7)
 LOWER = pd.Timestamp("1940-01-01")
 
 hist["STATUS_DATE"] = pd.to_datetime(hist["STATUS_DATE"], errors="coerce")
