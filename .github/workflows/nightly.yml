@@ -1,7 +1,20 @@
 # Nightly refresh of the county site browser.
-# Download GeoTracker zip -> normalize.py -> export_web.py -> deploy web/ to Pages.
-# Any failed step stops the run before deploy, so yesterday's site stays up
-# and GitHub emails the repo owner. Generated data is never committed.
+#
+#   fetch  (self-hosted, Syon's Mac)  download GeoTracker zip
+#   build  (GitHub-hosted)            freshness check -> normalize -> export -> compare
+#   deploy (GitHub-hosted)            publish web/ to Pages
+#
+# Why the split: GeoTracker sits behind Cloudflare, which answers GitHub's
+# cloud runners with a bot challenge (HTTP 403, cf-mitigated: challenge,
+# confirmed 2026-12-09) but lets an ordinary home connection download the zip.
+# Only the download runs on the Mac; it needs nothing but curl.
+#
+# If the Mac is asleep at the scheduled time, GitHub queues the fetch job and
+# runs it when the Mac wakes (up to 24 h). Any failed step stops the run before
+# deploy, so yesterday's site stays up. Generated data is never committed.
+#
+# Security: this repo is public and fetch runs on a personal machine. Only
+# schedule and manual triggers are allowed here; never add pull_request.
 
 name: nightly
 
@@ -24,28 +37,22 @@ env:
   MAX_ZIP_AGE_HOURS: "48"
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  fetch:
+    runs-on: [self-hosted, macOS]
+    timeout-minutes: 15
+    outputs:
+      snap: ${{ steps.snap.outputs.snap }}
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.14"
-
-      - name: Install pinned dependencies
-        # Same versions as the local .venv; no requirements file by design.
-        run: pip install pandas==3.0.5 pyarrow==25.0.1
-
-      - name: Set snapshot date
-        run: echo "SNAP=$(date -u +%F)" >> "$GITHUB_ENV"
+      - id: snap
+        name: Set snapshot date
+        run: echo "snap=$(date -u +%F)" >> "$GITHUB_OUTPUT"
 
       - name: Download GeoTracker zip
+        # Written to the runner's temp folder, which is wiped after the job.
+        working-directory: ${{ runner.temp }}
         run: |
-          mkdir -p data/raw
           if ! curl -fsSL --retry 3 --retry-delay 60 --retry-all-errors \
-              -D zip_headers.txt -o "data/raw/GeoTrackerDownload_${SNAP}.zip" "$ZIP_URL"; then
+              -D zip_headers.txt -o GeoTrackerDownload.zip "$ZIP_URL"; then
             # Diagnostic: one plain request, showing what the server sent back,
             # so a block (e.g. Cloudflare) can be told apart from an outage.
             echo "::group::Diagnostic: response to a plain request"
@@ -61,7 +68,38 @@ jobs:
             echo "::endgroup::"
             exit 1
           fi
-          ls -l "data/raw/GeoTrackerDownload_${SNAP}.zip"
+          ls -l GeoTrackerDownload.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geotracker-zip
+          path: |
+            ${{ runner.temp }}/GeoTrackerDownload.zip
+            ${{ runner.temp }}/zip_headers.txt
+          retention-days: 1
+          compression-level: 0   # already a zip
+
+  build:
+    needs: fetch
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SNAP: ${{ needs.fetch.outputs.snap }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install pinned dependencies
+        # Same versions as the local .venv; no requirements file by design.
+        run: pip install pandas==3.0.5 pyarrow==25.0.1
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: geotracker-zip
+          path: data/raw
 
       - name: Check the zip is fresh
         # A stale zip means GeoTracker didn't rebuild it. Stop rather than
@@ -71,7 +109,7 @@ jobs:
           import os, sys
           from datetime import datetime, timezone
           from email.utils import parsedate_to_datetime
-          headers = open("zip_headers.txt").read().splitlines()
+          headers = open("data/raw/zip_headers.txt").read().splitlines()
           lm = [h.split(":", 1)[1].strip() for h in headers
                 if h.lower().startswith("last-modified:")]
           if not lm:
@@ -85,7 +123,7 @@ jobs:
 
       - name: Unzip to dated snapshot
         run: |
-          unzip -q "data/raw/GeoTrackerDownload_${SNAP}.zip" -d "data/raw/snapshots/${SNAP}"
+          unzip -q data/raw/GeoTrackerDownload.zip -d "data/raw/snapshots/${SNAP}"
           ls -l "data/raw/snapshots/${SNAP}"
 
       - name: Normalize
