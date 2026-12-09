@@ -31,16 +31,20 @@ must work on a phone.
 
 **Per site:** business name (coalesce null to street address, then
 `GLOBAL_ID`), address, city, case type, current status, status date, link to
-the GeoTracker profile page. Badge cases opened or reopened in the last 30 days,
-using the same event labels Track A uses.
+the GeoTracker profile page. Badge cases opened or reopened within 90 days of
+the snapshot date, showing the event date, using the same event labels Track A
+uses. (The original spec said 30 days; changed 2026-12-09 because entries are
+backdated and 30 days gave 1 badge statewide. See `docs/build_log.md`.)
 
 **Data flow.** GeoTracker has no live API, so GitHub Actions is the refresh
 mechanism: nightly job downloads the zip -> `src/normalize.py` ->
 `src/export_web.py` -> `web/data/sites.json` -> deploys `web/` straight to
-Pages.
+Pages. The download step runs on a **self-hosted runner on Syon's Mac**,
+because Cloudflare blocks GitHub's cloud runners (see Data source). Build and
+deploy run on GitHub-hosted runners.
 
-- One `sites.json`, active cases only (~6,442 rows), filtered by county in the
-  browser. No per-county files.
+- One `sites.json`, active cases only (6,450 rows on 2026-12-09), filtered by
+  county in the browser. No per-county files.
 - Generated data is never committed. It exists only in the Actions run and the
   deployed site.
 - Frontend is plain HTML/CSS/JS, no framework, no build step. Leaflet map only
@@ -72,20 +76,31 @@ Function first, polish second: the page must load real data and filter by
 county before any styling pass. All styling in `web/style.css`.
 
 **New files, and only these:** `src/export_web.py`, `web/index.html`,
-`web/app.js`, `web/style.css`, `.github/workflows/nightly.yml`.
-Ask before adding anything else.
+`web/app.js`, `web/style.css`, `.github/workflows/nightly.yml`, and
+`docs/build_log.md` (decision log, approved 2026-12-09). Ask before adding
+anything else.
 
 **Who writes what.** This week the point is to show the AI-assisted workflow,
 so Claude writes the export plumbing, frontend and workflow. Syon decides and
 writes the comments for two things he must defend: the definition of "active
-case" and the 30-day badge window. Surface those as explicit decision points,
-do not bury them.
+case" and the badge window. Surface those as explicit decision points, do not
+bury them. Decided 2026-12-09: active = current `STATUS_NORM` starts with
+`OPEN`; badge window = 90 days.
+
+**Build process.** One file per step, then stop so Syon can run it; commit
+only after it passes. Each decision goes in `docs/build_log.md`.
 
 **Out of scope this week:** competitor/LOGCODE data (Track B), lead scoring of
 any kind, email sending, closed cases.
 
 **Done means:** The owner opens a URL on her phone, picks a county, sees current
 open cases, and the data is no more than a day old without anyone touching it.
+
+**Status (2026-12-09).** Live at https://syontyagi1.github.io/geotracker-leads/
+after the first green nightly run (6,450 sites, 58 counties, 31 badges). Not
+yet done: first unattended scheduled run, owner check on her phone, profile
+link checked by hand, Water Board allowlist request. Freshness depends on the
+Mac being awake within 24 h of 14:00 UTC; that is a stopgap, not the system.
 
 ## Project history, so it is not relitigated
 
@@ -110,9 +125,11 @@ src/                             scripts that run end to end
 output/                          memo, map, xlsx
 ```
 
-`data/` and `output/` are gitignored. `data/processed/*/manifest.json` is the
-exception: manifests are small, they are the audit trail, and GitHub Actions
-will need the prior one committed to detect a stale fetch.
+`data/`, `output/` and `web/data/` are gitignored, with no exceptions. The
+original plan to commit `data/processed/*/manifest.json` for stale-fetch
+detection was dropped: the nightly workflow instead fails if the zip's
+`Last-Modified` is over 48 h old, and refuses to deploy data whose
+`max_status_date` is older than the live site's.
 
 ## Environment
 
@@ -135,11 +152,20 @@ than up-arrowing an old one after the filesystem has changed.
 ## Data source
 
 **Primary: statewide GeoTracker Sites download.** One zip, ~36 MB, rebuilt
-nightly, static URL, no auth, no bot blocking:
+nightly around 12:15 UTC, static URL, no auth:
 
 ```
 https://geotracker.waterboards.ca.gov/data_download/GeoTrackerDownload.zip
 ```
+
+**The whole host is behind Cloudflare** (verified 2026-12-09). From a home
+connection the zip downloads normally. From GitHub's cloud runners it returns
+HTTP 403 with `cf-mitigated: challenge` ("Just a moment..."), so the download
+must run on a self-hosted runner on an ordinary connection. A rented cloud
+server would likely get the same challenge. Do not try to get past the
+challenge with browser-like headers; the fix is an allowlist from the Water
+Board or an always-on machine. Profile pages (`profile_report`) also challenge
+scripts, but a real browser passes.
 
 Contains four tab-delimited files linked on `GLOBAL_ID`:
 
@@ -158,18 +184,24 @@ row is the data dictionary.
 FeatureServer/371` has the right schema but its data stops in early 2023.
 Verified stale, do not use. The data.ca.gov "GeoTracker Sites" CSV was last
 refreshed 04/08/21. Per-county downloads at `data_download_by_county` still work
-and remain the fallback if the statewide zip changes. EDF archives live at
-`documents.geotracker.waterboards.ca.gov`, which is a static host that bypasses
-the bot detection on the `.asp` layer.
+and remain the fallback if the statewide zip changes, but they are on the same
+Cloudflare-fronted host. EDF archives live at
+`documents.geotracker.waterboards.ca.gov`, which was a static host that
+bypassed the bot detection on the `.asp` layer (not re-checked since the
+Cloudflare finding).
 
 ## Data quality, established
 
 Anything below was verified against the actual files on 2026-08-10. Re-verify
 when the schema changes, not before.
 
-- `GLOBAL_ID` is unique in `sites.txt` and every history ID resolves to a site.
+- `GLOBAL_ID` is unique in `sites.txt`. On 2026-08-10 every history ID
+  resolved to a site; on 2026-12-09 one did not (`T10000025566`, closed 1997).
+  `normalize.py` now drops up to `MAX_ORPHANS = 10` orphan events with a count
+  in the manifest and raises above that.
 - Dates are endemic garbage: values from year 1926 to 5417. Parse with
-  `errors="coerce"`, bound at 1940 and today+7. A 1940 floor is deliberate;
+  `errors="coerce"`, bound at 1940 and snapshot date + 7 (not today + 7, so
+  reprocessing an old snapshot gives the same answer). A 1940 floor is deliberate;
   legitimate mid-century tank installation dates go back to at least 1951 and
   a 1970 floor silently deleted 569 real records.
 - `sites.txt` is cp1252, the other three are ASCII. All four need
@@ -181,6 +213,12 @@ when the schema changes, not before.
 - `STATUS_DATE` is when a status took effect, not when it was keyed in. There
   is no entry-date column. Backdated entries are therefore invisible to a
   date-window filter, which is why snapshots are still taken weekly.
+- **Backdating is confirmed** (2026-12-09 vs 2026-08-10 snapshots): June 2026
+  new cases rose from 7 to 13, July from 8 to 10. The most recent one to two
+  months are always undercounted.
+- 20 active cases on 2026-12-09 had a null `COUNTY`, all opened since Sep
+  2025. `export_web.py` fills them from `CITY` using the county most other
+  sites in that city have (95% agreement required).
 
 ## Track A — Weekly monitor
 
@@ -207,10 +245,10 @@ business names, out-of-range dates).** A monitor that goes blind without saying
 so is worse than one that breaks.
 
 Writes `sites.parquet`, `events.parquet`, and `manifest.json`. The manifest
-records row counts, `max_status_date`, and new cases by month. Next week's run
-compares against it: if `max_status_date` has not advanced, the fetch failed and
-the pipeline must abort rather than send the owner a quiet week that was actually a
-broken download.
+records row counts, dropped bad-date and orphan events, `max_status_date`, and
+new cases by month. The intended week-over-week comparison (abort if
+`max_status_date` has not advanced) is **not implemented in normalize.py**;
+the weekly report will need it, since a quiet week can be a broken download.
 
 Five status buckets: `NEW_CASE`, `REOPEN`, `CLOSED`, `OPEN_OTHER`,
 `OTHER_STATUS`. Buckets are a property of the status string. Program membership
@@ -228,9 +266,9 @@ Unfiltered, all program types, the opening rate is 110–130/month. That number
 is cannabis sites, NPDES permits, UIC wells, and dairies. **Never quote a rate
 without stating the case-type filter.**
 
-June 2026 (7) and July 2026 (8) are half the trailing average. Either a real
-slowdown or entry lag. The 2026-08-17 snapshot resolves it: if those counts
-rise, entries are backdated and a seven-day window systematically misses cases.
+June 2026 (7) and July 2026 (8) looked like half the trailing average in the
+August snapshot. **Resolved 2026-12-09: entry lag.** The December snapshot
+shows June 13 and July 10. A seven-day window systematically misses cases.
 
 ### Next: `src/weekly_report.py`
 
@@ -238,7 +276,8 @@ Four decisions, all with consequences:
 
 1. **Window width.** Seven days is the obvious choice and misses backdated
    entries. Fourteen to thirty days with deduplication against what was already
-   sent is the hedge. Unresolvable until the June/July question is answered.
+   sent is the hedge. The June/July question is now answered (entries are
+   backdated), so seven days is ruled out.
 2. **Buckets.** `NEW_CASE` and `REOPEN` for v1. `CLOSED` on a Stratus-held site
    is interesting for a different reason and needs Track B first.
 3. **Case types.** LUST Cleanup Site and Cleanup Program Site.
@@ -256,7 +295,8 @@ to street address, then `GLOBAL_ID`, so no row renders blank.
 Schedule on GitHub Actions, not local cron. A laptop asleep at 6am is not a
 system, and a public workflow that runs without you is the part of this project
 that beats the memo in an interview. SMTP credentials go in repo secrets, never
-in the repo.
+in the repo. The download step cannot run on GitHub-hosted runners (Cloudflare,
+see Data source); reuse the site browser's self-hosted fetch job.
 
 ## Track B — Competitor market share
 
@@ -356,11 +396,16 @@ the owner or the PM sits unsent.
 Ordered by whether they block someone else.
 
 0. **Ship the county site browser by Monday Dec 14.** Everything below waits.
+   Live as of 2026-12-09; see Status under Current goal for what remains.
+   - **Email GeoTracker support** asking them to allowlist a nightly automated
+     download of the statewide zip, or for an official feed. The only route
+     off the laptop runner; depends on their response time.
+   - **Owner checks the site on her phone.**
 
 1. **Get Stratus's working county list from the owner.** Blocks the report ordering.
 2. **Spot-check competitor LOGCODEs.** Blocks the entire Track B memo.
 3. Write `src/weekly_report.py` and answer the four decisions above.
-4. Take the 2026-08-17 snapshot and resolve the June/July entry-lag question.
+4. ~~Resolve the June/July entry-lag question.~~ Resolved 2026-12-09: backdated.
 5. Rebuild regional site inventory on `regulatory_activities` recency to
    replace the EDF coverage caveat.
 6. Portfolio writeup, August 31: the scope pivot, the two stale data sources

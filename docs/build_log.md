@@ -39,8 +39,9 @@ fails, missing new cases, and a badge that almost never fires.
 `https://geotracker.waterboards.ca.gov/profile_report?global_id={GLOBAL_ID}`,
 the same pattern as `weekly_reportV2.py`. It is built in the browser from the
 ID rather than stored in the JSON, which keeps the file smaller. Scripts get a
-403 from GeoTracker's bot protection, so the link was checked by hand in a
-browser.
+403 from GeoTracker's bot protection (Cloudflare, see below), so the link has
+to be checked by hand in a phone browser. **Not yet checked as of
+2026-12-09.**
 
 ---
 
@@ -89,7 +90,102 @@ night shifts every badge. Kept for v2.
 
 ---
 
-## Pending
+## 2026-12-09: normalize.py made safe to run unattended (Syon)
 
-- **Orphan history rows in normalize.py.** Why a threshold, not "always drop"
-  or "always raise." _Syon to write._
+**Orphan threshold.** Events whose `GLOBAL_ID` has no site are dropped if
+there are 10 or fewer (`MAX_ORPHANS`), with the count written to the manifest
+as `events_dropped_orphan`. Above 10, the run raises. On 2026-12-09 there was 1
+orphan; on 2026-08-10 there were 0.
+
+**Date bound by snapshot, not clock.** The upper date bound was `today + 7`.
+Reprocessing the August snapshot in December let a 2026-10-15 date through,
+because "today" had moved. Bounding by the snapshot date restored August's 8
+bad dates and its `max_status_date` of 2026-08-08. A rerun of any snapshot now
+gives the same answer whenever it runs.
+
+**Why a threshold, in my words.** _Syon to write._
+
+---
+
+## 2026-12-09: Badge window boundary bug (caught in testing)
+
+The first version of `export_web.py` used `EVENT_DATE > window_start`, which
+excludes an event exactly 90 days old. It dropped T10000025318, opened
+2026-09-10, and gave 29 badges instead of the 31 counted in planning. Changed
+to `>=`. The planning count was the check that caught it: two independent
+counts of the same thing should agree.
+
+---
+
+## 2026-12-09: How the nightly job knows the data is stale
+
+CLAUDE.md planned to commit `manifest.json` files so the next run could check
+that `max_status_date` advanced. Dropped, for two reasons. `max_status_date`
+legitimately doesn't advance over a weekend, so a nightly check would false-
+alarm. And committing data files from Actions adds write access and noise.
+
+**Instead, two checks in the workflow:**
+- The zip's `Last-Modified` header must be under 48 hours old. One missed
+  GeoTracker rebuild is tolerated; two in a row fail the run.
+- The new `max_status_date` must not be earlier than the live site's. The live
+  `sites.json` is the "previous run," with nothing committed.
+
+A failed run never deploys, so the site keeps yesterday's data and shows its
+"Data as of" date. GitHub emails the repo owner.
+
+---
+
+## 2026-12-09: Cloudflare blocks GitHub's cloud runners
+
+**What happened.** The first nightly run failed at the download: HTTP 403,
+four times in a row. The same URL downloaded fine from a home connection.
+
+**How it was diagnosed.** Rather than guess, the download step was changed to
+make one plain request on failure and log the response. The runner's log
+showed `server: cloudflare`, `cf-mitigated: challenge` and a page titled
+"Just a moment...". That is Cloudflare's bot challenge. GeoTracker's host is
+now fronted by Cloudflare, which challenges data-center addresses and lets
+home connections through. CLAUDE.md's "no bot blocking" was true from a laptop
+in August but was never true for the cloud.
+
+**Rejected.**
+- Sending browser-like headers to get past the challenge. That is evading the
+  site's bot protection, and it breaks without warning when the rules change.
+- A rented cloud server. It's also a data-center address, so it most likely
+  gets the same challenge.
+- Per-county downloads or the 2021/2023 fallback sources. They're on the same
+  host, or stale.
+
+**Decision.** Split the workflow. A `fetch` job runs on a self-hosted runner on
+Syon's Mac and does only the download with curl, then passes the zip to
+`build` and `deploy` on GitHub's runners. If the Mac is asleep at 14:00 UTC,
+GitHub queues the job for up to 24 hours and runs it when the Mac wakes.
+
+**Costs, stated plainly.**
+- Freshness now depends on a laptop. That breaks the CLAUDE.md principle that
+  "a laptop asleep at 6am is not a system." It's a stopgap.
+- The repo is public and jobs run on a personal machine. Mitigated by allowing
+  only schedule and manual triggers (never `pull_request`) and requiring
+  approval for outside contributors' workflows.
+
+**Way off the laptop.** Ask the Water Board to allowlist the nightly download,
+or move the runner to any always-on device on a home network. The workflow
+doesn't change either way.
+
+---
+
+## 2026-12-09: First green run, and the bug only a clean machine finds
+
+The second run got past the download and failed at unzip:
+`cannot create extraction directory`. `unzip -d` creates only the last folder
+in a path, and on a fresh runner `data/` doesn't exist because it's gitignored.
+It never failed locally because `data/raw/snapshots/` had existed since August.
+
+Fixed with `mkdir -p`. Then the whole build job was rerun locally from a clean
+copy of the repo (`git archive`) plus only the zip, which reproduces the
+runner's starting state. Lesson: "works on my machine" tests the machine,
+not the code.
+
+The third run was green end to end. Live at
+https://syontyagi1.github.io/geotracker-leads/ with snapshot 2026-12-09: 6,450
+sites, 58 counties, 31 badges, Sacramento 509.
