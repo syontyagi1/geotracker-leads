@@ -141,6 +141,18 @@ select, input[type="search"] { text-overflow: ellipsis; }
   #controls { grid-template-columns: 1fr 1.4fr; }
 }
 
+/* The browser's own arrow ignores padding and sits against the edge, so draw
+   one we can place. The gray reads on both the light and dark surface. */
+#county {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%238e8e93' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 12px 8px;
+}
+
 /* ---------- results ---------- */
 main { padding-top: 20px; padding-bottom: 32px; }
 
