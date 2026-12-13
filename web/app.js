@@ -65,10 +65,26 @@ function buildCountyPicker() {
 
 // ---------- filtering ----------
 
-function matches(site, query) {
-  if (!query) return true;
-  return [site.name, site.addr, site.city]
-    .some((field) => field && field.toLowerCase().includes(query));
+// "7-Eleven #2123" -> " 7 eleven 2123". The space before every word lets
+// includes(" arco") mean "some word starts with arco".
+function searchable(text) {
+  const words = text.toLowerCase().replace(/['’`]/g, "").split(/[^a-z0-9]+/);
+  return words.filter(Boolean).map((w) => " " + w).join("");
+}
+
+// Every typed word must appear somewhere in the name, address or city.
+//   2 = each one starts a word ("arco" in "ARCO #2123")
+//   1 = at least one is mid-word ("mobil" in "ExxonMobil"); listed after the 2s
+//   0 = no match
+// One- and two-character words must start a word, or "76" matches any number.
+function matchRank(site, queryWords) {
+  let rank = 2;
+  for (const w of queryWords) {
+    if (site.searchText.includes(" " + w)) continue;
+    if (w.length < 3 || !site.searchText.includes(w)) return 0;
+    rank = 1;
+  }
+  return rank;
 }
 
 // Badged sites first (most recent event first), then by name.
@@ -125,7 +141,7 @@ function renderCard(site) {
 
 function render() {
   const county = els.county.value;
-  const query = els.search.value.trim().toLowerCase();
+  const queryWords = searchable(els.search.value).split(" ").filter(Boolean);
 
   els.list.replaceChildren();
 
@@ -135,18 +151,28 @@ function render() {
   }
 
   const shown = sites
-    .filter((s) => s.county === county && matches(s, query))
-    .sort(compareSites);
+    .filter((s) => s.county === county)
+    .map((site) => ({ site, rank: matchRank(site, queryWords) }))
+    .filter((m) => m.rank > 0)
+    .sort((a, b) => b.rank - a.rank || compareSites(a.site, b.site))
+    .map((m) => m.site);
 
   const badged = shown.filter((s) => s.badge).length;
   let text = `${shown.length.toLocaleString()} active ${shown.length === 1 ? "case" : "cases"} in ${countyLabel(county)}`;
-  if (query) text += ` matching “${els.search.value.trim()}”`;
+  if (queryWords.length) text += ` matching “${els.search.value.trim()}”`;
   if (badged) text += `, ${badged} new or reopened`;
   els.summary.textContent = text + ".";
 
   const frag = document.createDocumentFragment();
   for (const s of shown) frag.append(renderCard(s));
   els.list.append(frag);
+}
+
+// New results start at the top. Without this the page stays at the old scroll
+// position, which hides the summary, the badged sites and the best match.
+function showNewResults() {
+  render();
+  window.scrollTo(0, 0);
 }
 
 // ---------- start ----------
@@ -157,6 +183,9 @@ async function init() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     sites = data.sites;
+    for (const s of sites) {
+      s.searchText = searchable([s.name, s.addr, s.city].filter(Boolean).join(" "));
+    }
     els.asOf.textContent =
       `Data as of ${formatDate(data.snapshot)} · new or reopened badge covers the last ${data.badge_window_days} days`;
   } catch (err) {
@@ -171,9 +200,9 @@ async function init() {
 
   els.county.addEventListener("change", () => {
     saveCounty(els.county.value);
-    render();
+    showNewResults();
   });
-  els.search.addEventListener("input", render);
+  els.search.addEventListener("input", showNewResults);
 
   render();
 }
