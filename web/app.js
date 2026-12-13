@@ -115,7 +115,16 @@ function renderCard(site) {
     li.append(line("p", `${label} · ${formatDate(site.badge.date)}`, "badge"));
   }
 
-  li.append(line("h2", site.name, "name"));
+  // The name is the link. style.css stretches it over the whole card, so a tap
+  // anywhere opens the profile, with one link per site for the keyboard.
+  const link = line("a", site.name);
+  link.href = PROFILE_URL + encodeURIComponent(site.id);
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.setAttribute("aria-label", `${site.name}, GeoTracker profile, opens in a new tab`);
+  const name = line("h2", "", "name");
+  name.append(link);
+  li.append(name);
 
   const place = [site.addr, site.city].filter(Boolean).join(", ");
   if (place) li.append(line("p", place, "place"));
@@ -127,14 +136,10 @@ function renderCard(site) {
     li.append(line("p", "County inferred from city", "note"));
   }
 
-  const link = document.createElement("a");
-  link.href = PROFILE_URL + encodeURIComponent(site.id);
-  link.target = "_blank";
-  link.rel = "noopener";
-  link.className = "profile";
-  link.textContent = "GeoTracker profile";
-  link.setAttribute("aria-label", `GeoTracker profile for ${site.name}`);
-  li.append(link);
+  // Says where the link goes on wide screens; phones show a chevron instead.
+  const go = line("span", "GeoTracker profile", "go");
+  go.setAttribute("aria-hidden", "true");
+  li.append(go);
 
   return li;
 }
