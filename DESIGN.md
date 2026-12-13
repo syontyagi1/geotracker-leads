@@ -150,8 +150,8 @@ Pixel sizes are at the default text setting.
 
 **The Body Size Rule.** 1rem is the body text size, 17px by default. Every font
 size is in rem, so all text grows together when the user asks for larger text.
-On touch devices, Safari's `-apple-system-body` sets it, which is meant to
-follow the iPhone Text Size setting. **Not yet confirmed on a real iPhone.**
+On touch devices, Safari's `-apple-system-body` sets it, so the page follows the
+iPhone Text Size setting (checked on a real iPhone, 2026-12-13).
 
 **The 16px Field Rule.** Text in a field never goes below 16px on a phone.
 Below that, iPhone Safari zooms the page when the field is tapped.

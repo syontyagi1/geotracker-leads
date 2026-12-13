@@ -246,5 +246,5 @@ data.
 - Smaller items: possible typing lag in the largest counties, marking opened
   profiles, long county names cut off in the picker.
 
-**Not yet checked.** A real iPhone, including whether the page follows its Text
-Size setting.
+**Checked on a real iPhone (Syon, 2026-12-13).** The live site passed: profile
+link, searching from deep in a long list, and the Text Size setting.
