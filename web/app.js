@@ -119,22 +119,27 @@ function renderCard(site) {
     li.append(line("p", `${label} · ${formatDate(site.badge.date)}`, "badge"));
   }
 
+  const place = [site.addr, site.city].filter(Boolean).join(", ");
+
   // The name is the link. style.css stretches it over the whole card, so a tap
   // anywhere opens the profile, with one link per site for the keyboard.
   const link = line("a", site.name);
   link.href = PROFILE_URL + encodeURIComponent(site.id);
   link.target = "_blank";
   link.rel = "noopener";
-  link.setAttribute("aria-label", `${site.name}, GeoTracker profile, opens in a new tab`);
+  // Includes the address because some sites in a county share a name.
+  link.setAttribute("aria-label",
+    [site.name, place, "GeoTracker profile, opens in a new tab"].filter(Boolean).join(", "));
   const name = line("h2", "", "name");
   name.append(link);
   li.append(name);
 
-  const place = [site.addr, site.city].filter(Boolean).join(", ");
   if (place) li.append(line("p", place, "place"));
 
   li.append(line("p", site.type, "type"));
-  li.append(line("p", `${site.status} · since ${formatDate(site.status_date)}`, "status"));
+  // No-break spaces (\u00a0) keep "since Oct 16, 2026" together on one line.
+  const since = `since ${formatDate(site.status_date)}`.replaceAll(" ", "\u00a0");
+  li.append(line("p", `${site.status}\u00a0· ${since}`, "status"));
 
   if (site.county_inferred) {
     li.append(line("p", "County inferred from city", "note"));
@@ -211,7 +216,9 @@ async function init() {
     els.asOf.textContent =
       `Data as of ${formatDate(data.snapshot)} · new or reopened badge covers the last ${data.badge_window_days} days`;
   } catch (err) {
-    els.asOf.textContent = "Couldn’t load site data. Try reloading the page.";
+    els.asOf.textContent = "Data unavailable";
+    // In the summary because screen readers announce changes there.
+    els.summary.textContent = "Couldn’t load site data. Try reloading the page.";
     console.error(err);
     return;
   }

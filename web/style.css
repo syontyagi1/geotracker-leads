@@ -8,6 +8,7 @@
   --text: #1d1d1f;
   --text-2: #6e6e73;
   --hairline: rgba(0, 0, 0, 0.1);
+  --control-border: #8e8e93;              /* 3.2:1, so fields have a visible edge */
   --accent: #6b46c1;                      /* purple; 6.4:1 on white */
   --accent-soft: rgba(107, 70, 193, 0.1);
   --header-bg: rgba(251, 251, 253, 0.8);
@@ -32,6 +33,7 @@
     --text: #f5f5f7;
     --text-2: #a1a1a6;
     --hairline: rgba(255, 255, 255, 0.12);
+    --control-border: #6e6e73;            /* 3.4:1 on dark fields */
     --accent: #b69cff;                    /* lighter purple; 7.4:1 on dark cards */
     --accent-soft: rgba(182, 156, 255, 0.16);
     --header-bg: rgba(17, 17, 19, 0.75);
@@ -139,7 +141,7 @@ select, input[type="search"] {
   font: inherit;
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--control-border);
   border-radius: 10px;
   transition: border-color 0.15s ease;
 }
@@ -197,7 +199,7 @@ button {
   font-weight: 500;
   color: var(--accent);
   background: var(--surface);
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--control-border);
   border-radius: 10px;
   cursor: pointer;
   transition: background-color 0.15s ease;
@@ -230,11 +232,11 @@ button:active { background: var(--accent-soft); }
   box-shadow: var(--shadow);
 }
 
-.site p, .site h2 { margin: 0; overflow-wrap: break-word; }
+.site :where(p, h2) { margin: 0; overflow-wrap: break-word; }
 
 .badge {
   display: inline-block;
-  margin-bottom: 6px !important;
+  margin-bottom: 6px;
   padding: 1px 10px;
   font-size: var(--fs-caption);
   font-weight: 600;
@@ -252,7 +254,7 @@ button:active { background: var(--accent-soft); }
 .place { color: var(--text); font-size: var(--fs-support); line-height: 1.35; }
 
 .type, .status, .note { font-size: var(--fs-detail); line-height: 1.35; color: var(--text-2); }
-.type { margin-top: 4px !important; }
+.type { margin-top: 4px; }
 .note { font-style: italic; }
 
 /* The link is the name; ::after stretches its tap area over the whole card. */
@@ -310,11 +312,13 @@ button:active { background: var(--accent-soft); }
 
   .site {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.5fr) auto;
+    /* 9rem fits "Cleanup Program Site" on one line; wrapping pushed the address down */
+    grid-template-columns: minmax(0, 2fr) minmax(9rem, 1fr) minmax(0, 1.5fr) auto;
     grid-template-areas:
       "badge  badge  badge  badge"
       "name   type   status link"
       "place  note   status link";
+    grid-template-rows: auto auto 1fr;    /* extra height goes below the address, not above it */
     column-gap: 24px;
     align-items: start;
     padding: 14px 20px;
@@ -325,10 +329,10 @@ button:active { background: var(--accent-soft); }
 
   .site + .site { border-top: 1px solid var(--hairline); }
 
-  .badge  { grid-area: badge; justify-self: start; margin-bottom: 6px !important; }
+  .badge  { grid-area: badge; justify-self: start; }
   .name   { grid-area: name; }
   .place  { grid-area: place; }
-  .type   { grid-area: type; margin-top: 0 !important; }
+  .type   { grid-area: type; margin-top: 0; }
   .status { grid-area: status; }
   .note   { grid-area: note; }
   .site::after { display: none; }         /* the words replace the chevron */
