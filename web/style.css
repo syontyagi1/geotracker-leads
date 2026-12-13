@@ -166,6 +166,29 @@ main { padding-top: 20px; padding-bottom: 32px; }
   margin: 0 0 16px;
   font-size: 15px;
   color: var(--text-2);
+  overflow-wrap: anywhere;                /* a long typed word can't widen the page */
+}
+
+/* A search that finds nothing. */
+#no-match p { margin: 0 0 16px; max-width: 60ch; }
+
+button {
+  min-height: 44px;
+  padding: 0 18px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+button:active { background: var(--accent-soft); }
+
+@media (hover: hover) {
+  button:hover { background: var(--accent-soft); }
 }
 
 #list {
@@ -175,6 +198,8 @@ main { padding-top: 20px; padding-bottom: 32px; }
   display: grid;
   gap: 10px;
 }
+
+#list:empty { display: none; }            /* no stray border on wide screens */
 
 /* Phone: each site is a card, and the whole card is the link. */
 .site {

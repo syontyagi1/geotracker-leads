@@ -25,7 +25,11 @@
   </div>
 
   <main>
-    <p id="summary" aria-live="polite"></p>
+    <p id="summary" aria-live="polite" tabindex="-1"></p>
+    <div id="no-match" hidden>
+      <p id="no-match-help"></p>
+      <button id="clear-search" type="button">Clear search</button>
+    </div>
     <ol id="list"></ol>
   </main>
 

@@ -11,6 +11,9 @@ const els = {
   county: document.getElementById("county"),
   search: document.getElementById("search"),
   summary: document.getElementById("summary"),
+  noMatch: document.getElementById("no-match"),
+  noMatchHelp: document.getElementById("no-match-help"),
+  clearSearch: document.getElementById("clear-search"),
   list: document.getElementById("list"),
   header: document.querySelector("header"),
 };
@@ -150,6 +153,7 @@ function render() {
   const queryWords = searchable(els.search.value).split(" ").filter(Boolean);
 
   els.list.replaceChildren();
+  els.noMatch.hidden = true;
 
   if (!county) {
     els.summary.textContent = `${sites.length.toLocaleString()} active cases statewide. Choose a county.`;
@@ -162,6 +166,17 @@ function render() {
     .filter((m) => m.rank > 0)
     .sort((a, b) => b.rank - a.rank || compareSites(a.site, b.site))
     .map((m) => m.site);
+
+  // A search with no results says what was searched, so "nothing found" isn't
+  // mistaken for "no such site".
+  if (!shown.length) {
+    const place = countyLabel(county);
+    els.summary.textContent = `No active cases in ${place} match “${els.search.value.trim()}”.`;
+    els.noMatchHelp.textContent =
+      `Only ${place} was searched, and closed cases aren’t listed. Check the spelling or choose another county.`;
+    els.noMatch.hidden = false;
+    return;
+  }
 
   const badged = shown.filter((s) => s.badge).length;
   let text = `${shown.length.toLocaleString()} active ${shown.length === 1 ? "case" : "cases"} in ${countyLabel(county)}`;
@@ -210,6 +225,13 @@ async function init() {
     showNewResults();
   });
   els.search.addEventListener("input", showNewResults);
+  els.clearSearch.addEventListener("click", () => {
+    els.search.value = "";
+    showNewResults();
+    // The button is gone, so move focus to the summary. Focusing the search box
+    // instead would open the phone keyboard over the list.
+    els.summary.focus({ preventScroll: true });
+  });
 
   render();
 }
