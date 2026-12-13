@@ -37,7 +37,10 @@
 /* ---------- base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 108px;              /* keeps keyboard focus clear of the pinned controls */
+}
 
 body {
   margin: 0;
@@ -50,7 +53,7 @@ body {
 }
 
 /* Centers content in a max-width column while keeping a 16px phone gutter. */
-header, main, footer {
+header, #controls, main, footer {
   padding-inline: max(var(--gutter), (100% - var(--max)) / 2);
 }
 
@@ -61,18 +64,20 @@ header, main, footer {
 }
 
 /* ---------- header ---------- */
-header {
+/* The title and data date scroll away; only the controls stay pinned. */
+header { padding-block: 20px 4px; }
+
+#controls {
   position: sticky;
   top: 0;
   z-index: 10;
-  padding-top: 20px;
-  padding-bottom: 16px;
+  padding-block: 8px 12px;
   background: var(--bg);
   border-bottom: 1px solid var(--hairline);
 }
 
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  header {
+  #controls {
     background: var(--header-bg);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
     backdrop-filter: saturate(180%) blur(20px);
@@ -88,13 +93,13 @@ h1 {
 }
 
 #as-of {
-  margin: 4px 0 16px;
+  margin: 4px 0 0;
   font-size: 14px;
   color: var(--text-2);
 }
 
 /* Side by side at every width, labels on row 1 and controls on row 2, so the
-   sticky header stays short on a phone. */
+   pinned bar stays short on a phone. */
 #controls {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
@@ -133,8 +138,8 @@ input[type="search"]::placeholder { color: var(--text-2); }
 select, input[type="search"] { text-overflow: ellipsis; }
 
 @media (max-width: 599px) {
-  header { padding-top: 14px; padding-bottom: 12px; }
-  #as-of { font-size: 13px; margin-bottom: 12px; }
+  header { padding-top: 14px; }
+  #as-of { font-size: 13px; }
   select, input[type="search"] { padding: 0 10px; font-size: 16px; } /* 16px stops iOS zoom-on-focus */
 }
 

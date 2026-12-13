@@ -12,6 +12,7 @@ const els = {
   search: document.getElementById("search"),
   summary: document.getElementById("summary"),
   list: document.getElementById("list"),
+  header: document.querySelector("header"),
 };
 
 let sites = [];
@@ -173,11 +174,12 @@ function render() {
   els.list.append(frag);
 }
 
-// New results start at the top. Without this the page stays at the old scroll
-// position, which hides the summary, the badged sites and the best match.
+// New results start at the top of the list. Without this the page stays at the
+// old scroll position, which hides the summary, the badged sites and the best
+// match. Stops where the controls pin, so the title doesn't take the space back.
 function showNewResults() {
   render();
-  window.scrollTo(0, 0);
+  window.scrollTo(0, Math.min(window.scrollY, els.header.offsetHeight));
 }
 
 // ---------- start ----------
