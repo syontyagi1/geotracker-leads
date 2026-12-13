@@ -189,3 +189,18 @@ not the code.
 The third run was green end to end. Live at
 https://syontyagi1.github.io/geotracker-leads/ with snapshot 2026-12-09: 6,450
 sites, 58 counties, 31 badges, Sacramento 509.
+
+---
+
+## 2026-12-13: Design pass with Impeccable, two new files approved (Syon)
+
+**Decision.** Run a design pass on the three `web/` files using the Impeccable
+plugin for Claude Code (4.13.8, by Paul Bakaus). Syon approved two new files at
+the project root for it: `PRODUCT.md` (who the page is for and the design
+standard) and `DESIGN.md` (the finished design, written last). Nothing else is
+created without asking.
+
+**Limits.** Styling stays in `web/style.css`. `src/`, the workflow and the
+`sites.json` contract are not touched. What data is shown, the active-case
+definition and the 90-day badge window are not design decisions; a finding that
+seems to need one changed gets flagged, not applied.
