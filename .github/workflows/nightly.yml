@@ -21,8 +21,10 @@ name: nightly
 on:
   schedule:
     # GeoTracker rebuilds the zip around 12:15 UTC (04:15 Pacific).
-    # 14:00 UTC leaves margin and is still the same calendar day in California.
-    - cron: "0 14 * * *"
+    # 13:17 UTC leaves an hour's margin. The odd minute is deliberate: GitHub
+    # delays scheduled runs when busy, worst on the hour. At "0 14" the first
+    # three runs (Dec 11-13) were created at 05:29-06:56 UTC, not 14:00.
+    - cron: "17 13 * * *"
   workflow_dispatch: {}
 
 permissions:
