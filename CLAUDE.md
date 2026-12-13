@@ -20,9 +20,34 @@ validation check.
 The August 31 portfolio writeup covers both, including the scope pivot
 described below. That writeup is a deliverable, not an afterthought.
 
-## Current goal: Stratus county site browser (due Mon Dec 14, 2026)
+## Current goal: new-sites dashboard (started 2026-12-13)
 
-This is the only active work this week. Tracks A and B below are paused; their
+A second, separate website at `/geotracker-leads/dashboard/`. It opens on newly
+added cleanup cases; older cases are reached by search. **The county browser
+below stays online and its page files do not change.** It shows the design process.
+
+**What counts as new (decided 2026-12-13).** The first day a case is an active
+cleanup case, unless it was already open under another program. The home page
+shows 30 days, "show more" goes to 90. Numbers and reasoning are in
+`docs/build_log.md`.
+
+**Data flow.** `normalize.py` -> `export_web.py` -> `src/export_dashboard.py` ->
+`web/dashboard/data/new_sites.json` (the page reads it) and `seen.json` (the next
+run reads it). The first run starts from `src/first_seen_seed.csv`.
+
+**Flow on the page.** Counts by case type -> filter by county (only counties with
+new sites) -> site details -> GeoTracker profile. No map in the first version.
+
+**Files, and only these:** `src/export_dashboard.py`, `src/first_seen_seed.csv`,
+`web/dashboard/index.html`, `app.js`, `style.css`, plus edits to `nightly.yml`.
+
+**Steps, one at a time, Syon checks each:** 1 data script (written 2026-12-13),
+2 working page, 3 design, 4 nightly job. Don't touch `nightly.yml` until the county
+browser's first scheduled Monday run and the owner's phone check are done.
+
+## Previous goal: Stratus county site browser (due Mon Dec 14, 2026)
+
+Built and live; see Status below for what remains. Tracks A and B are paused; their
 sections stay as context, not as a to-do list.
 
 **What it is.** A static website on GitHub Pages where the owner picks a California

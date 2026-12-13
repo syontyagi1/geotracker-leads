@@ -248,3 +248,59 @@ data.
 
 **Checked on a real iPhone (Syon, 2026-12-13).** The live site passed: profile
 link, searching from deep in a long list, and the Text Size setting.
+
+---
+
+## 2026-12-13: A second website, for new sites only (Syon)
+
+**Decision.** Build a separate dashboard at `/geotracker-leads/dashboard/`. It
+opens on newly added cleanup cases. Older cases are reached by search. The county
+browser stays online unchanged, to show the design process.
+
+**Why.** New cases are what the owner can act on. The county browser makes the
+user pick from 58 counties to find about 30 new cases among 6,450.
+
+**What counts as new.** A case is new on the first day it is an active cleanup
+case, unless it was already open under another program. The county browser's rule
+(opened in the last 90 days) misses cases that GeoTracker adds late.
+
+Comparing the 2026-08-10 and 2026-12-09 snapshots, 145 cases joined the active list:
+
+| what happened | cases | new? |
+|---|---|---|
+| new to GeoTracker | 76 | yes |
+| already listed, mostly "Pending Review", then opened | 24 | yes |
+| already open under another program, then relabeled (44 were Land Disposal) | 45 | no |
+
+"First time the ID appears" was the first version of this rule. It was rejected
+because it misses the 24.
+
+On 2026-12-09 this gives 69 cases in the last 90 days. The old rule gives 31. Of
+the 69, 33 had opened more than 90 days before they were added.
+
+**How it works.** GeoTracker has no "date entered" column, so each run compares
+today's open cases with the list the previous run saved (`seen.json`).
+
+**Starting list.** `src/first_seen_seed.csv` holds the 11,653 cases open on
+2026-12-09, in any program. The 100 new ones carry an added date:
+- **70 from ID order.** IDs are handed out in sequence, so the latest opening date
+  among all IDs up to a case's own is close to the day it was entered. Checked
+  against three snapshots, the estimate was 2, 2 and 3 days early.
+- **20 from the status date**, where it falls between the two snapshots. This can be
+  late if the status changed again after the case opened.
+- **10 unknown**, shown as "between Aug 10 and Dec 9".
+
+**Windows.** 30 days on the home page, 90 behind "show more".
+
+**The script stops instead of guessing** when the saved list is missing, damaged or
+newer than the data, when open cases drop by more than 5%, or when one run finds
+more than 40 new cases (likely a bulk relabeling).
+
+**Known gap.** A case that opens under another program and is later relabeled as a
+cleanup case is never shown as new.
+
+**New files approved (Syon).** `src/export_dashboard.py`,
+`src/first_seen_seed.csv`, `web/dashboard/index.html`, `web/dashboard/app.js`,
+`web/dashboard/style.css`. Edits to `.gitignore` and `nightly.yml`.
+
+**Why, in my words (Syon):**
