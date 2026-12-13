@@ -204,3 +204,47 @@ created without asking.
 `sites.json` contract are not touched. What data is shown, the active-case
 definition and the 90-day badge window are not design decisions; a finding that
 seems to need one changed gets flagged, not applied.
+
+---
+
+## 2026-12-13: Design pass, what changed and why
+
+**How it was judged.** Two independent reviews of the page on real data: a
+design critique (25/40) and a measured technical audit (14/20). Findings were
+ranked by how much each one slows the owner down on a phone. Syon picked seven
+to fix. Each fix was made, checked at phone and desktop width, and committed on
+its own.
+
+**Changed.**
+- **Results open at the top of the list.** Searching or changing county kept the
+  old scroll position, which could hide the best match and the new cases.
+- **Search matches each word separately** across name, address and city. "arco
+  elk grove" found nothing before, because the whole phrase was tested against
+  one field at a time.
+- **The whole card is the link**, not only a small line of text covering about
+  10% of it. Cards are also shorter: 3-4 fit on a phone screen, up from 2-3.
+- **Only the county picker and search stay pinned.** The bar went from 180px to
+  88px, from 21% of a phone screen to 10%.
+- **A search that finds nothing explains itself** and offers "Clear search". "0
+  active cases" could be read as "that site doesn't exist".
+- **Text sizes follow the user's font size setting.** They were fixed in px.
+- **Polish:** visible field borders, dates that don't split across lines, even
+  rows on wide screens, better screen reader labels.
+
+**A tradeoff caught in testing.** Matching only the start of words would have
+hidden 5 ExxonMobil sites from a search for "mobil". Mid-word matches are kept
+but listed last. Hiding a real site is worse than showing an extra one.
+
+**Not changed.** What data is shown, the active-case definition and the 90-day
+badge window. The page still shows 6,450 cases and 31 badges on the 2026-12-09
+data.
+
+**Left for later.**
+- Aerojet is 346 of Sacramento's 509 cases. Grouping them would shorten the list
+  but could merge sites that aren't one facility. Ask the owner.
+- Searching all counties at once.
+- Smaller items: possible typing lag in the largest counties, marking opened
+  profiles, long county names cut off in the picker.
+
+**Not yet checked.** A real iPhone, including whether the page follows its Text
+Size setting.
