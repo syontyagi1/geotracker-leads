@@ -65,6 +65,9 @@ LIST_DAYS = 90
 # If runs were missed for longer than this, a case's date is shown as a range
 # ("between Dec 9 and Dec 20") instead of as the day we happened to see it.
 MAX_GAP_DAYS = 7
+# A shorter gap than that still leaves some doubt, so the date gets an "about".
+# Two days allows for one missed night.
+EXACT_GAP_DAYS = 2
 
 # Guard. If the open list shrinks this much in one run, the input is damaged.
 # Saving it would make every missing case look new when it comes back.
@@ -129,7 +132,7 @@ if len(new_ids) > MAX_NEW:
                      "If they are real, re-run with a higher --max-new.")
 
 gap = (date.fromisoformat(SNAPSHOT) - date.fromisoformat(prev_snapshot)).days
-how = "range" if gap > MAX_GAP_DAYS else "seen"
+how = "range" if gap > MAX_GAP_DAYS else "estimated" if gap > EXACT_GAP_DAYS else "seen"
 
 # A case that closes drops out here, so if it reopens later it counts as new.
 added = {i: v for i, v in added.items() if i in open_now}

@@ -327,3 +327,28 @@ Syon approved building direction B (list and details side by side) with the fixe
   `.site` and `#list`, so its layout would leak in. The colors and sizes are copied.
 
 **Why, in my words (Syon):**
+
+## 2026-12-13: The dashboard joins the nightly job
+
+**Where the previous list comes from.** Each run downloads `seen.json` from the live
+dashboard, because generated data is never committed. The first run finds nothing
+there and starts from the seed file. That is allowed only until 2026-12-23. After
+that a missing list stops the run, because starting over would lose every date
+recorded since.
+
+**A dashboard failure doesn't stop the county browser.** Both sites deploy together,
+so the last published dashboard files go out again, the county browser updates, and
+the run is marked failed at the end. If the last files can't be fetched, nothing
+deploys.
+
+**Backup.** Each good run keeps a copy of `seen.json` for 90 days as the
+`dashboard-seen` artifact.
+
+**"About" for short gaps.** A date counts as exact only if the last run was within two
+days. From three to seven days it says "about", and past seven it is a range.
+
+**Tested** in a local copy with eight cases: first run, same-day rerun, next day,
+four-day gap, too many new cases, one file missing, both missing after Dec 23, and
+site unreachable. Not yet run on GitHub.
+
+**Why, in my words (Syon):**

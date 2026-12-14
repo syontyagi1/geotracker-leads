@@ -1,8 +1,10 @@
-# Nightly refresh of the county site browser.
+# Nightly refresh of the county site browser and the new-sites dashboard.
 #
 #   fetch  (self-hosted, Syon's Mac)  download GeoTracker zip
 #   build  (GitHub-hosted)            freshness check -> normalize -> export -> compare
+#                                     -> export the dashboard
 #   deploy (GitHub-hosted)            publish web/ to Pages
+#   dashboard-check                   fail the run if the dashboard export failed
 #
 # Why the split: GeoTracker sits behind Cloudflare, which answers GitHub's
 # cloud runners with a bot challenge (HTTP 403, cf-mitigated: challenge,
@@ -12,6 +14,11 @@
 # If the Mac is asleep at the scheduled time, GitHub queues the fetch job and
 # runs it when the Mac wakes (up to 24 h). Any failed step stops the run before
 # deploy, so yesterday's site stays up. Generated data is never committed.
+#
+# The dashboard finds new cases by comparing today's open cases with the list the
+# last run published (dashboard/data/seen.json). If its export fails, the last
+# published files go out again, the county browser still updates, and the run is
+# marked failed at the end.
 #
 # Security: this repo is public and fetch runs on a personal machine. Only
 # schedule and manual triggers are allowed here; never add pull_request.
@@ -25,7 +32,11 @@ on:
     # delays scheduled runs when busy, worst on the hour. At "0 14" the first
     # three runs (Dec 11-13) were created at 05:29-06:56 UTC, not 14:00.
     - cron: "17 13 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      max_new:
+        description: Stop the dashboard if one run finds more new cases than this
+        default: "40"
 
 permissions:
   contents: read
@@ -85,6 +96,8 @@ jobs:
     needs: fetch
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      dashboard: ${{ steps.dashboard.outcome }}
     env:
       SNAP: ${{ needs.fetch.outputs.snap }}
     steps:
@@ -159,6 +172,55 @@ jobs:
               sys.exit("new data is older than the live site; not deploying")
           PY
 
+      - name: Get the dashboard's last published data
+        # Each deploy replaces the whole site, so these files must be fetched or
+        # they are lost. Anything unexpected stops the run before deploy.
+        env:
+          LIVE: ${{ steps.pages.outputs.base_url }}/dashboard/data
+          SEED_UNTIL: "2026-12-23"   # two weeks after the seed's snapshot
+        run: |
+          out=web/dashboard/data
+          mkdir -p "$out"
+          codes=""
+          for f in new_sites.json seen.json; do
+            code=$(curl -sSL --retry 3 --retry-delay 10 -o "$out/$f" -w '%{http_code}' "$LIVE/$f")
+            echo "$f: HTTP $code"
+            codes="$codes $code"
+          done
+          if [ "$codes" = " 200 200" ]; then
+            exit 0
+          fi
+          rm -f "$out/new_sites.json" "$out/seen.json"
+          # Both missing is normal only before the dashboard's first deploy. Later,
+          # starting over from the seed would lose every date recorded since.
+          if [ "$codes" = " 404 404" ] && [[ ! "$SNAP" > "$SEED_UNTIL" ]]; then
+            echo "dashboard not published yet; starting from src/first_seen_seed.csv"
+            exit 0
+          fi
+          echo "::error::Could not get the dashboard's last data. A copy of seen.json is in the last good run's dashboard-seen artifact."
+          exit 1
+
+      - id: dashboard
+        name: Export the dashboard
+        continue-on-error: true      # the county browser still deploys
+        env:
+          MAX_NEW: ${{ inputs.max_new || '40' }}
+        run: |
+          previous=web/dashboard/data/seen.json
+          if [ -f "$previous" ]; then
+            python src/export_dashboard.py --snapshot "$SNAP" --max-new "$MAX_NEW" --previous "$previous"
+          else
+            python src/export_dashboard.py --snapshot "$SNAP" --max-new "$MAX_NEW"
+          fi
+
+      - name: Keep a backup of the dashboard's list
+        if: steps.dashboard.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-seen
+          path: web/dashboard/data/seen.json
+          retention-days: 90
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
@@ -175,3 +237,13 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  dashboard-check:
+    needs: [build, deploy]
+    if: needs.build.outputs.dashboard != 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report the failed dashboard export
+        run: |
+          echo "::error::The dashboard was not updated; its last data is still online. See the 'Export the dashboard' step in the build job."
+          exit 1
