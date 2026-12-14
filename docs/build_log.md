@@ -304,3 +304,26 @@ cleanup case is never shown as new.
 `web/dashboard/style.css`. Edits to `.gitignore` and `nightly.yml`.
 
 **Why, in my words (Syon):**
+
+## 2026-12-13: Dashboard design, direction B (Syon)
+
+Mockups came from Claude Design. An audit against the real data found problems, and
+Syon approved building direction B (list and details side by side) with the fixes.
+
+**Changed from the mockups, and why:**
+- **No large site count.** It pushed the first site down to 464px on a phone. It
+  now starts at 337px.
+- **Counties take at most two rows** until "Show all". With all 23, the first site
+  started at 795px on an 800px-tall screen.
+- **Two panes start at 1024px, not 900px.** At 900px the details didn't fit.
+- **"About" on each estimated date**, not one line saying all dates are
+  approximate. Dates will be exact once the nightly job runs.
+- **Blank fields say "in the state's download".** The mockup said "Not on
+  GeoTracker yet", but the case is on GeoTracker.
+- **The opened date is bold when the gap is over 90 days**, not when the year
+  differs. The year rule missed 11 sites, and in January it would flag new ones.
+  Sites with only a date range count from the start of the range.
+- **The county browser's stylesheet isn't linked.** Both pages use names like
+  `.site` and `#list`, so its layout would leak in. The colors and sizes are copied.
+
+**Why, in my words (Syon):**

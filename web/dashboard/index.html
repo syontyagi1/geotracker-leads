@@ -6,56 +6,78 @@
   <title>New Cleanup Sites</title>
   <meta name="description" content="Cleanup cases newly added to GeoTracker, across California.">
   <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Two views, one shown at a time. app.js picks from the address:
-       #site=ID shows one site, anything else shows the list. -->
+  <!-- A list and one site's details. app.js picks the site from the address
+       (#site=ID). Narrow screens show one at a time, wide screens show both. -->
 
-  <div id="home">
-    <header>
+  <header id="top">
+    <div>
       <h1>New Cleanup Sites</h1>
       <p id="as-of">Loading…</p>
-      <p><a href="#search-section">Search all active cases</a></p>
-    </header>
+    </div>
+    <a id="search-jump" href="#search-section">Search</a>
+    <!-- On wide screens app.js moves #search-field here. -->
+  </header>
 
-    <main>
-      <div id="dashboard" hidden>
-        <div id="types" role="group" aria-label="Case type"></div>
+  <main>
+    <div id="home">
+      <div id="period" role="group" aria-label="Period"></div>
 
-        <section id="county-section" aria-labelledby="county-heading">
-          <h2 id="county-heading">Counties with new sites</h2>
-          <div id="counties" role="group" aria-labelledby="county-heading"></div>
-        </section>
-
-        <section id="new-section" aria-label="New sites">
-          <p id="summary" aria-live="polite"></p>
-          <div id="list"></div>
-          <button id="period" type="button"></button>
-        </section>
+      <div id="notice" class="card" hidden>
+        <h2 id="notice-title"></h2>
+        <p id="notice-text"></p>
+        <button id="notice-button" type="button"></button>
       </div>
 
-      <section id="search-section" aria-labelledby="search-heading">
-        <h2 id="search-heading">Search all active cases</h2>
-        <label for="search">Name, address, city or county</label>
-        <input id="search" type="search" autocomplete="off">
+      <div id="dashboard" hidden>
+        <div id="filters">
+          <div id="types" class="chips" role="group" aria-label="Case type"></div>
+          <section id="county-section">
+            <h2 id="county-heading"></h2>
+            <div id="counties" class="chips" role="group" aria-labelledby="county-heading"></div>
+          </section>
+          <p id="summary" aria-live="polite"></p>
+        </div>
+        <div id="list"></div>
+      </div>
+
+      <section id="search-section" aria-label="Search all active cases">
+        <div id="search-field">
+          <label id="search-label" for="search">Search all active cases</label>
+          <input id="search" type="search" autocomplete="off" placeholder="Name, address, city or county">
+        </div>
         <p id="search-summary" aria-live="polite"></p>
-        <ol id="search-results" role="list"></ol>
+        <ol id="search-results" class="rows" role="list"></ol>
       </section>
-    </main>
 
-    <footer>
-      <p>LUST and Cleanup Program cases from the California Water Boards GeoTracker
-        download. “Added” is when a case first appeared as an active cleanup case,
-        which can be long after it opened.</p>
-    </footer>
-  </div>
+      <footer>
+        <p>“Added” is when a case first showed up on GeoTracker as an active cleanup
+          case. “Opened” is the case’s own start date, which can be years earlier.
+          LUST and Cleanup Program cases from the California Water Boards GeoTracker
+          download.</p>
+      </footer>
+    </div>
 
-  <main id="detail" hidden>
-    <p><a id="back" href="#">Back to new sites</a></p>
-    <h1 id="detail-name" tabindex="-1"></h1>
-    <p id="detail-place"></p>
-    <dl id="detail-facts"></dl>
-    <p><a id="detail-link" target="_blank" rel="noopener">Open the full record on GeoTracker</a></p>
+    <section id="detail" aria-label="Site details" hidden>
+      <div id="detail-body">
+        <p id="back-line"><a id="back" href="#">New sites</a></p>
+        <p id="detail-type"></p>
+        <h2 id="detail-name" tabindex="-1"></h2>
+        <p id="detail-address"></p>
+        <p id="detail-place"></p>
+        <dl id="detail-key" class="card"></dl>
+        <dl id="detail-facts"></dl>
+        <p id="detail-missing" class="card"></p>
+        <p id="detail-action">
+          <a id="detail-link" target="_blank" rel="noopener">Full record on GeoTracker</a>
+          <span>Opens the state’s site in a new tab</span>
+        </p>
+      </div>
+    </section>
   </main>
 
   <script src="app.js"></script>
