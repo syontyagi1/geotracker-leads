@@ -349,6 +349,13 @@ days. From three to seven days it says "about", and past seven it is a range.
 
 **Tested** in a local copy with eight cases: first run, same-day rerun, next day,
 four-day gap, too many new cases, one file missing, both missing after Dec 23, and
-site unreachable. Not yet run on GitHub.
+site unreachable.
+
+**First run on GitHub (manual, 2026-12-13 evening): passed.** It found one new case,
+Village Green Mixed-Use Project in San Lorenzo. The dashboard shows 10 sites in 30
+days and 64 in 90, and the county browser still lists 6,450. Syon checked the
+dashboard on an iPhone. The first scheduled run hasn't happened yet.
+
+**Known issue.** The snapshot date is in UTC, so this run says Dec 14.
 
 **Why, in my words (Syon):**

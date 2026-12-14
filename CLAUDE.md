@@ -33,17 +33,25 @@ shows 30 days, "show more" goes to 90. Numbers and reasoning are in
 
 **Data flow.** `normalize.py` -> `export_web.py` -> `src/export_dashboard.py` ->
 `web/dashboard/data/new_sites.json` (the page reads it) and `seen.json` (the next
-run reads it). The first run starts from `src/first_seen_seed.csv`.
+run reads it). The first run started from `src/first_seen_seed.csv`. Each later run
+downloads `seen.json` from the live site. If the dashboard export fails, its last
+data stays up, the county browser still updates, and the run is marked failed.
 
 **Flow on the page.** Counts by case type -> filter by county (only counties with
 new sites) -> site details -> GeoTracker profile. No map in the first version.
+From 1024px wide, the list and details sit side by side.
 
 **Files, and only these:** `src/export_dashboard.py`, `src/first_seen_seed.csv`,
 `web/dashboard/index.html`, `app.js`, `style.css`, plus edits to `nightly.yml`.
 
-**Steps, one at a time, Syon checks each:** 1 data script (written 2026-12-13),
-2 working page, 3 design, 4 nightly job. Don't touch `nightly.yml` until the county
-browser's first scheduled Monday run and the owner's phone check are done.
+**Status (2026-12-13).** All four steps done. Live at
+https://syontyagi1.github.io/geotracker-leads/dashboard/ after a manual run, and
+passed on Syon's iPhone. Not yet done:
+- First scheduled run of the new job, due Mon Dec 14. Don't change `nightly.yml`
+  before it passes.
+- Owner's phone check, and asking what they need to know to decide whether to call.
+- Snapshot dates are in UTC, so runs after 4pm Pacific show the next day's date.
+  Switch to California dates after the scheduled run passes.
 
 ## Previous goal: Stratus county site browser (due Mon Dec 14, 2026)
 
