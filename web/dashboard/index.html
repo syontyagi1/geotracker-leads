@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New Cleanup Sites</title>
+  <meta name="description" content="Cleanup cases newly added to GeoTracker, across California.">
+  <meta name="color-scheme" content="light dark">
+</head>
+<body>
+  <!-- Two views, one shown at a time. app.js picks from the address:
+       #site=ID shows one site, anything else shows the list. -->
+
+  <div id="home">
+    <header>
+      <h1>New Cleanup Sites</h1>
+      <p id="as-of">Loading…</p>
+      <p><a href="#search-section">Search all active cases</a></p>
+    </header>
+
+    <main>
+      <div id="dashboard" hidden>
+        <div id="types" role="group" aria-label="Case type"></div>
+
+        <section id="county-section" aria-labelledby="county-heading">
+          <h2 id="county-heading">Counties with new sites</h2>
+          <div id="counties" role="group" aria-labelledby="county-heading"></div>
+        </section>
+
+        <section id="new-section" aria-label="New sites">
+          <p id="summary" aria-live="polite"></p>
+          <div id="list"></div>
+          <button id="period" type="button"></button>
+        </section>
+      </div>
+
+      <section id="search-section" aria-labelledby="search-heading">
+        <h2 id="search-heading">Search all active cases</h2>
+        <label for="search">Name, address, city or county</label>
+        <input id="search" type="search" autocomplete="off">
+        <p id="search-summary" aria-live="polite"></p>
+        <ol id="search-results" role="list"></ol>
+      </section>
+    </main>
+
+    <footer>
+      <p>LUST and Cleanup Program cases from the California Water Boards GeoTracker
+        download. “Added” is when a case first appeared as an active cleanup case,
+        which can be long after it opened.</p>
+    </footer>
+  </div>
+
+  <main id="detail" hidden>
+    <p><a id="back" href="#">Back to new sites</a></p>
+    <h1 id="detail-name" tabindex="-1"></h1>
+    <p id="detail-place"></p>
+    <dl id="detail-facts"></dl>
+    <p><a id="detail-link" target="_blank" rel="noopener">Open the full record on GeoTracker</a></p>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

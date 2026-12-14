@@ -163,7 +163,11 @@ last_event = (
 
 def text(v) -> str | None:
     """Collapse whitespace; blank or missing becomes null."""
-    return None if pd.isna(v) else (" ".join(str(v).split()) or None)
+    if pd.isna(v):
+        return None
+    # Many empty histories hold a lone control character (\x01), not a blank.
+    printable = "".join(c if c.isprintable() else " " for c in str(v))
+    return " ".join(printable.split()) or None
 
 
 records = []
